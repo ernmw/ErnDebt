@@ -19,22 +19,55 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 -- This file is in charge of tracking and exposing path information.
 -- Interact with it via the interface it exposes.
 
-local MOD_NAME        = require("scripts.ErnDebt.ns")
-local core            = require('openmw.core')
-local pself           = require("openmw.self")
-local nearby          = require("openmw.nearby")
-local settings        = require("scripts.ErnDebt.settings")
-local mwjournal       = require("scripts.ErnDebt.mwjournal")
-local interfaces      = require("openmw.interfaces")
-local ui              = require('openmw.ui')
-local util            = require('openmw.util')
-local types           = require('openmw.types')
-local localization    = core.l10n(MOD_NAME)
+local MOD_NAME     = require("scripts.ErnDebt.ns")
+local core         = require('openmw.core')
+local pself        = require("openmw.self")
+local nearby       = require("openmw.nearby")
+local settings     = require("scripts.ErnDebt.settings")
+local mwjournal    = require("scripts.ErnDebt.mwjournal")
+local interfaces   = require("openmw.interfaces")
+local ui           = require('openmw.ui')
+local util         = require('openmw.util')
+local types        = require('openmw.types')
+local localization = core.l10n(MOD_NAME)
 
 -- can't spawn too far, because the actor won't notice the player.
-local spawnDist       = 600
+local spawnDist    = 600
 
-local persist         = {
+local function ensureQuestStarted()
+    local quest = types.Player.quests(pself)[mwjournal.questId]
+    if quest.stage <= 0 then
+        settings.debugPrint("starting quest")
+        quest:addJournalEntry(1, pself)
+    end
+end
+
+local debtStarted = false
+local persist
+
+if interfaces.CharacterTraits then
+    settings.debugPrint("CharacterTraits mod found. Creating trait.")
+    interfaces.CharacterTraits.addTrait {
+        id = MOD_NAME,
+        type = "background",
+        name = localization("backgroundName"),
+        description = localization("backgroundDescription", { startDebt = settings.main.startDebt }),
+
+        doOnce = function()
+            persist.enabled = true
+            ensureQuestStarted()
+        end,
+
+        callback = function(data)
+            -- nop
+        end
+    }
+else
+    settings.debugPrint("CharacterTraits mod not found. Enabling debt.")
+    debtStarted = true
+end
+
+persist               = {
     justWarned = false,
     currentDebt = settings.main.startDebt,
     currentPaymentSkipStreak = 0,
@@ -42,7 +75,7 @@ local persist         = {
     lastSpawnTime = core.getGameTime(),
     conversationsSinceLastSpawn = 0,
     -- enabled is true if we are allowed to spawn collectors via the quest state
-    enabled = true,
+    enabled = debtStarted
 }
 
 local oneWeekDuration = 604800
@@ -163,14 +196,6 @@ local function onCollectorDespawn(data)
     end
 end
 
-local function ensureQuestStarted()
-    local quest = types.Player.quests(pself)[mwjournal.questId]
-    if quest.stage <= 0 then
-        settings.debugPrint("starting quest")
-        quest:addJournalEntry(1, pself)
-    end
-end
-
 local function onQuestUpdate(questId, stage)
     if questId == mwjournal.questId then
         persist.enabled = mwjournal.enabled(stage)
@@ -211,6 +236,11 @@ end
 
 local function onExitingInterior(data)
     settings.debugPrint("exiting interior. current cell: " .. tostring(pself.cell.id))
+    if not persist.enabled then
+        settings.debugPrint("debt is disabled")
+        return
+    end
+
     ensureQuestStarted()
     if not shouldSpawn() then
         return
@@ -220,8 +250,9 @@ local function onExitingInterior(data)
     local destPosition = types.Door.destPosition(data.door)
     local destRotation = types.Door.destRotation(data.door)
     local forward = destRotation:apply(util.vector3(0.0, 1.0, 0.0)):normalize() * spawnDist
+    local spawnPoint = destPosition + forward + (util.vector3(math.random(), math.random(), 0) * (spawnDist / 4))
 
-    local spot = safeLocation(destPosition + forward, destPosition, spawnDist)
+    local spot = safeLocation(spawnPoint, destPosition, spawnDist)
     if spot then
         spawn(destCell, spot)
     else

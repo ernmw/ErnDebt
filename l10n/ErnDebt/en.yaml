@@ -1,5 +1,5 @@
 name: "Dangerous Debt"
-description: "Pay off your debts."
+description: "Pay off your debts. If the Character Traits Framework is loaded before this mod, then you'll only be in debt if you take the Debtor starting trait."
 settings: "Settings"
 
 debugName: "Debug Mode"
@@ -13,3 +13,6 @@ startDebtDescription: "Debt you'll start the game with."
 beingWatchedMessage: "You feel as though you're being watched."
 
 collectorSpawnedMessage: "You owe {currentDebt} gold, and must pay at least {minPayment}."
+
+backgroundName: "Debtor"
+backgroundDescription: "You cut a deal with powerful people to escape prison. Somewhere along the way, they intercepted a prisoner bound for Vvardenfell and put you in their place. You never learned what happened to the original prisoner - only that their identity now belongs to you.\nThe papers are forged. The records are altered. As far as the Empire is concerned, you are someone else.\nFor the first time in years, you're free.\nBut freedom came at a price. The people who arranged your release were not acting out of kindness, and they expect repayment. Now you arrive in Vvardenfell carrying a new name, a dangerous secret, and a debt hanging over your head like a noose.\n\n> You owe {startDebt} gold to a criminal organization. About once a week, you'll need to pay at least 500 gold to repossessors that will track you down."
