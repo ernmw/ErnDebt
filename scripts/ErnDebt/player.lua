@@ -106,11 +106,6 @@ local function spawn(cell, position)
     local minPayment = math.min(persist.currentDebt,
         math.max(500 * persist.currentPaymentSkipStreak, 0.5 * currentGoldAmt))
 
-    if settings.main.debug then
-        ui.showMessage(localization("collectorSpawnedMessage",
-            { currentDebt = persist.currentDebt, minPayment = minPayment }))
-    end
-
     core.sendGlobalEvent(MOD_NAME .. "onCollectorSpawn", {
         player = pself,
         cellId = cell.id,
@@ -262,6 +257,10 @@ end
 
 local function onStartDialogue(data)
     interfaces.UI.addMode("Dialogue", data)
+
+    pself:sendEvent("ShowMessage", {message = localization("collectorSpawnedMessage",
+            { currentDebt = tostring(data.data.currentDebt), minPayment = tostring(data.data.minPayment) }),
+    showInDialogue = true})
 end
 
 local function onLoad(data)

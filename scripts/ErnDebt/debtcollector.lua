@@ -167,7 +167,7 @@ local function onUpdate(dt)
     else
         -- we are close. start dialogue.
         interfaces.AI.removePackages("Travel")
-        collectionData.player:sendEvent(MOD_NAME .. "onStartDialogue", { target = pself })
+        collectionData.player:sendEvent(MOD_NAME .. "onStartDialogue", { target = pself, data=collectionData})
         collectionData.dialogueStarted = true
     end
 end
